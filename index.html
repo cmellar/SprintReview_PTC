@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<script src="https://p.trellocdn.com/power-up.min.js"></script>
+<script>
+const icon=new URL("icon.svg",location.href).href;
+TrelloPowerUp.initialize({
+ "board-buttons":()=>[{icon:{dark:icon,light:icon},text:"Sprint Review",
+  callback:t=>t.modal({title:"Sprint Review",url:"./review.html",height:700})}]
+});
+</script>

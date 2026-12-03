@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://p.trellocdn.com/power-up.min.js"></script>
+<title>Trello Sprint Review</title>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--fg:#172438;--mut:#5b6b82;--line:#d5deea;--acc:#1459b3;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101722;--card:#182233;--fg:#e7edf6;--mut:#9aabc2;--line:#2c3a50;--acc:#7db1f5;--on:#0b1420;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101722;--card:#182233;--fg:#e7edf6;--mut:#9aabc2;--line:#2c3a50;--acc:#7db1f5;--on:#0b1420;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding-block:24px;padding-left:16px;padding-right:16px;display:grid;gap:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+h1,h2{margin:0 0 8px}h2{font-size:16px}p{margin:0;color:var(--mut)}
+label{display:block;margin-top:10px}input,textarea,button{font:inherit;max-width:100%}
+textarea{width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:10px}
+button{background:var(--acc);color:var(--on);border:0;border-radius:4px;padding:8px 14px;cursor:pointer}
+#lists label{display:inline-block;margin-right:14px}
+</style>
+<main>
+<section>
+<label>Sprint name <input id="name" value="Sprint 1"></label>
+<label>Sprint goal <input id="goal" size="40"></label>
+<h2 style="margin-top:14px">Lists that count as done</h2><div id="lists"></div>
+</section>
+<section><h2>Report</h2><p id="status"></p>
+<textarea id="out" rows="20"></textarea>
+<button id="copy">Copy report</button> <span id="msg"></span></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const t=TrelloPowerUp.iframe();
+let board={name:"",lists:[],cards:[]};
+function setup(){
+ $("lists").replaceChildren(...board.lists.filter(l=>!l.closed).map(l=>{const e=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.value=l.id;c.checked=/done|complete|hecho|terminad|finaliz/i.test(l.name);c.onchange=render;e.append(c," "+l.name);return e}));
+ render()}
+function render(){
+ const done=new Set([...$("lists").querySelectorAll("input:checked")].map(c=>c.value));
+ const names=Object.fromEntries(board.lists.filter(l=>!l.closed).map(l=>[l.id,l.name]));
+ const cards=board.cards.filter(c=>!c.closed&&c.idList in names);
+ const d=cards.filter(c=>done.has(c.idList)),p=cards.filter(c=>!done.has(c.idList));
+ const late=p.filter(c=>c.due&&!c.dueComplete&&new Date(c.due)<new Date());
+ const line=c=>"- "+c.name+" ("+names[c.idList]+")";
+ const sec=(t,a)=>"\n"+t+" ("+a.length+")\n"+(a.map(line).join("\n")||"- None")+"\n";
+ $("out").value=$("name").value+" Review: "+board.name+"\nGoal: "+($("goal").value||"(add goal)")+"\nCompleted: "+d.length+" of "+cards.length+" cards ("+(cards.length?Math.round(d.length/cards.length*100):0)+"%)\n"+sec("Completed",d)+sec("Not completed",p)+sec("Overdue",late)+"\nDemo notes:\n- \n\nStakeholder feedback:\n- \n\nNext steps:\n- \n";
+ $("status").textContent="Add notes after choosing lists, since changes above rebuild the text."}
+$("name").oninput=$("goal").oninput=render;
+$("copy").onclick=()=>navigator.clipboard.writeText($("out").value).then(()=>$("msg").textContent="Copied",()=>{$("out").select();$("msg").textContent="Press Ctrl+C to copy"});
+Promise.all([t.board("name"),t.lists("id","name"),t.cards("name","idList","due","dueComplete")])
+ .then(([b,lists,cards])=>{board={name:b.name,lists,cards};setup()})
+ .catch(()=>{$("status").textContent="Could not read the board. Close this window and open it again."});
+</script>
